@@ -1,0 +1,12 @@
+{
+    "library_settings": {
+        "LOAN_PERIOD_DAYS": 5,
+        "FINE_PER_DAY": 0.50,
+        "MAX_BOOKS_PER_MEMBER": 5,
+        "DEFAULT_TOTAL_COPIES": 1,
+        "MAX_TOTAL_COPIES": 100
+    },
+    "database": {
+        "CONNECTION_STRING": "localhost,postgres,postgres,library_db"
+    }
+}
