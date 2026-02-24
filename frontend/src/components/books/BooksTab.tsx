@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect } from 'react';
 import { DataTable, Column, Modal, ModalFooter, SkeletonTable } from '@/components/ui';
 import { BookForm } from './BookForm';
 import { Book, AppConfig } from '@/lib/api';
@@ -33,12 +32,7 @@ export function BooksTab({ appConfig }: BooksTabProps) {
     closeDeleteModal,
     confirmDelete,
     handleSubmit,
-    fetchBooks,
   } = useBooks();
-
-  useEffect(() => {
-    fetchBooks();
-  }, [fetchBooks]);
 
   const columns: Column<Book>[] = [
     { key: 'title', header: 'Title', sortable: true },

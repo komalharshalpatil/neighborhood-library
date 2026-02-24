@@ -5,5 +5,9 @@
         "MAX_BOOKS_PER_MEMBER": 5,
         "DEFAULT_TOTAL_COPIES": 1,
         "MAX_TOTAL_COPIES": 100
+    },
+    "pagination_settings": {
+        "DEFAULT_PAGE_SIZE": 100,
+        "MAX_PAGE_SIZE": 1000
     }
 }

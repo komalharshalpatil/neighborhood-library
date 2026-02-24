@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 from bl import BookBL
 from bl.book_bl import BookError
 from database import DatabaseConnectionError
+from config import Config
 from logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -19,12 +20,12 @@ def get_books():
     
     Query params:
         search: Filter by title, author, or ISBN
-        limit: Max results (default 100, max 1000)
+        limit: Max results (default from config, max from config)
         offset: Skip N results (default 0)
     """
     try:
         search = request.args.get('search', '')
-        limit = min(int(request.args.get('limit', 100)), 1000)
+        limit = min(int(request.args.get('limit', Config.DEFAULT_PAGE_SIZE)), Config.MAX_PAGE_SIZE)
         offset = max(int(request.args.get('offset', 0)), 0)
         
         book_bl = get_book_bl()

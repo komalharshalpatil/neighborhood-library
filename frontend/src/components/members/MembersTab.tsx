@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect } from 'react';
 import { DataTable, Column, Modal, ModalFooter, SkeletonTable } from '@/components/ui';
 import { MemberForm } from './MemberForm';
 import { Member } from '@/lib/api';
@@ -29,12 +28,7 @@ export function MembersTab() {
     closeDeleteModal,
     confirmDelete,
     handleSubmit,
-    fetchMembers,
   } = useMembers();
-
-  useEffect(() => {
-    fetchMembers();
-  }, [fetchMembers]);
 
   const columns: Column<Member>[] = [
     { key: 'name', header: 'Name', sortable: true },

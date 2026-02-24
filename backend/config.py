@@ -29,3 +29,7 @@ class Config:
     MAX_BOOKS_PER_MEMBER = _json_config.get('library_settings', {}).get('MAX_BOOKS_PER_MEMBER', 5)
     DEFAULT_TOTAL_COPIES = _json_config.get('library_settings', {}).get('DEFAULT_TOTAL_COPIES', 1)
     MAX_TOTAL_COPIES = _json_config.get('library_settings', {}).get('MAX_TOTAL_COPIES', 100)
+    
+    # Pagination settings (from JSON config)
+    DEFAULT_PAGE_SIZE = _json_config.get('pagination_settings', {}).get('DEFAULT_PAGE_SIZE', 100)
+    MAX_PAGE_SIZE = _json_config.get('pagination_settings', {}).get('MAX_PAGE_SIZE', 1000)

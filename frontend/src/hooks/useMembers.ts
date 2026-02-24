@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Member, MemberInput, membersApi, PaginationInfo } from '@/lib/api';
 import { PAGINATION } from '@/lib/constants';
 import toast from 'react-hot-toast';
@@ -74,6 +74,11 @@ export function useMembers(): UseMembersReturn {
       setIsLoading(false);
     }
   }, [offset, search]);
+
+  // Auto-fetch when search or offset changes
+  useEffect(() => {
+    fetchMembers();
+  }, [fetchMembers]);
 
   const setSearch = useCallback((value: string) => {
     setSearchValue(value);

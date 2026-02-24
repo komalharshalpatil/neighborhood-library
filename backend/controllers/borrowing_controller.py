@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 from bl import BorrowingBL
 from bl.borrowing_bl import BorrowingError
 from database import DatabaseConnectionError
+from config import Config
 from logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -64,11 +65,11 @@ def get_borrowed_books():
     """Get all currently borrowed books with pagination.
     
     Query params:
-        limit: Max results (default 100, max 1000)
+        limit: Max results (default from config, max from config)
         offset: Skip N results (default 0)
     """
     try:
-        limit = min(int(request.args.get('limit', 100)), 1000)
+        limit = min(int(request.args.get('limit', Config.DEFAULT_PAGE_SIZE)), Config.MAX_PAGE_SIZE)
         offset = max(int(request.args.get('offset', 0)), 0)
         
         borrowing_bl = get_borrowing_bl()
@@ -110,11 +111,11 @@ def get_overdue_books():
     """Get all overdue books with pagination.
     
     Query params:
-        limit: Max results (default 100, max 1000)
+        limit: Max results (default from config, max from config)
         offset: Skip N results (default 0)
     """
     try:
-        limit = min(int(request.args.get('limit', 100)), 1000)
+        limit = min(int(request.args.get('limit', Config.DEFAULT_PAGE_SIZE)), Config.MAX_PAGE_SIZE)
         offset = max(int(request.args.get('offset', 0)), 0)
         
         borrowing_bl = get_borrowing_bl()
