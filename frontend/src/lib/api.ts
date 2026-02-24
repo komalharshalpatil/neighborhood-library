@@ -1,6 +1,8 @@
+import { API_ENDPOINTS } from './constants';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
-async function fetchApi(endpoint: string, options?: RequestInit) {
+async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}/api${endpoint}`, {
     ...options,
     headers: {
@@ -15,33 +17,75 @@ async function fetchApi(endpoint: string, options?: RequestInit) {
   return res.json();
 }
 
+// Pagination types
+export interface PaginationParams {
+  limit?: number;
+  offset?: number;
+  search?: string;
+}
+
+export interface PaginationInfo {
+  total: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  pagination: PaginationInfo;
+}
+
+function buildQueryString(params: PaginationParams): string {
+  const query = new URLSearchParams();
+  if (params.limit) query.set('limit', params.limit.toString());
+  if (params.offset) query.set('offset', params.offset.toString());
+  if (params.search) query.set('search', params.search);
+  const str = query.toString();
+  return str ? `?${str}` : '';
+}
+
 // Config API
 export const configApi = {
-  get: () => fetchApi('/config'),
+  get: () => fetchApi<AppConfig>(API_ENDPOINTS.CONFIG),
 };
 
 // Books API
 export const booksApi = {
-  getAll: (search?: string) => fetchApi(`/books${search ? `?search=${search}` : ''}`),
-  create: (data: BookInput) => fetchApi('/books', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: number, data: Partial<BookInput>) => fetchApi(`/books/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  delete: (id: number) => fetchApi(`/books/${id}`, { method: 'DELETE' }),
-  canDelete: (id: number): Promise<CanDeleteResponse> => fetchApi(`/books/${id}/can-delete`),
+  getAll: (params: PaginationParams = {}) => 
+    fetchApi<PaginatedResponse<Book>>(`${API_ENDPOINTS.BOOKS.BASE}${buildQueryString(params)}`),
+  getById: (id: number) =>
+    fetchApi<Book>(API_ENDPOINTS.BOOKS.BY_ID(id)),
+  create: (data: BookInput) => 
+    fetchApi<Book>(API_ENDPOINTS.BOOKS.BASE, { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: number, data: Partial<BookInput>) => 
+    fetchApi<Book>(API_ENDPOINTS.BOOKS.BY_ID(id), { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id: number) => 
+    fetchApi<void>(API_ENDPOINTS.BOOKS.BY_ID(id), { method: 'DELETE' }),
+  canDelete: (id: number) => 
+    fetchApi<CanDeleteResponse>(API_ENDPOINTS.BOOKS.CAN_DELETE(id)),
 };
 
 // Members API
 export const membersApi = {
-  getAll: (search?: string) => fetchApi(`/members${search ? `?search=${search}` : ''}`),
-  create: (data: MemberInput) => fetchApi('/members', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: number, data: Partial<MemberInput>) => fetchApi(`/members/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  delete: (id: number) => fetchApi(`/members/${id}`, { method: 'DELETE' }),
-  canDelete: (id: number): Promise<CanDeleteResponse> => fetchApi(`/members/${id}/can-delete`),
+  getAll: (params: PaginationParams = {}) => 
+    fetchApi<PaginatedResponse<Member>>(`${API_ENDPOINTS.MEMBERS.BASE}${buildQueryString(params)}`),
+  getById: (id: number) =>
+    fetchApi<Member>(API_ENDPOINTS.MEMBERS.BY_ID(id)),
+  create: (data: MemberInput) => 
+    fetchApi<Member>(API_ENDPOINTS.MEMBERS.BASE, { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: number, data: Partial<MemberInput>) => 
+    fetchApi<Member>(API_ENDPOINTS.MEMBERS.BY_ID(id), { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id: number) => 
+    fetchApi<void>(API_ENDPOINTS.MEMBERS.BY_ID(id), { method: 'DELETE' }),
+  canDelete: (id: number) => 
+    fetchApi<CanDeleteResponse>(API_ENDPOINTS.MEMBERS.CAN_DELETE(id)),
 };
 
 // Borrowing API
 export const borrowingApi = {
   borrow: async (data: { book_id: number; member_id: number }): Promise<BorrowResponse> => {
-    const res = await fetch(`${API_BASE}/api/borrow`, {
+    const res = await fetch(`${API_BASE}/api${API_ENDPOINTS.BORROWING.BORROW}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -49,9 +93,11 @@ export const borrowingApi = {
     return res.json();
   },
   return: (data: { book_id: number; member_id: number }) => 
-    fetchApi('/return', { method: 'POST', body: JSON.stringify(data) }),
-  getBorrowed: () => fetchApi('/borrowed'),
-  getOverdue: () => fetchApi('/overdue'),
+    fetchApi<void>(API_ENDPOINTS.BORROWING.RETURN, { method: 'POST', body: JSON.stringify(data) }),
+  getBorrowed: (params: PaginationParams = {}) => 
+    fetchApi<PaginatedResponse<Borrowing>>(`${API_ENDPOINTS.BORROWING.BORROWED}${buildQueryString(params)}`),
+  getOverdue: (params: PaginationParams = {}) => 
+    fetchApi<PaginatedResponse<Borrowing>>(`${API_ENDPOINTS.BORROWING.OVERDUE}${buildQueryString(params)}`),
 };
 
 // Types
@@ -107,8 +153,9 @@ export interface Borrowing {
   author?: string;
   member_name?: string;
   is_overdue?: boolean;
+  days_overdue?: number;
+  calculated_fine?: string | number;
 }
-
 
 export interface AppConfig {
   LOAN_PERIOD_DAYS: number;

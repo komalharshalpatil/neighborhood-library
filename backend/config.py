@@ -29,5 +29,3 @@ class Config:
     MAX_BOOKS_PER_MEMBER = _json_config.get('library_settings', {}).get('MAX_BOOKS_PER_MEMBER', 5)
     DEFAULT_TOTAL_COPIES = _json_config.get('library_settings', {}).get('DEFAULT_TOTAL_COPIES', 1)
     MAX_TOTAL_COPIES = _json_config.get('library_settings', {}).get('MAX_TOTAL_COPIES', 100)
-
-

@@ -1,5 +1,9 @@
 from abc import ABC, abstractmethod
 from psycopg2.extras import DictCursor, RealDictCursor
+from psycopg2 import sql
+from logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class BasePgConnectionHelper(ABC):
@@ -8,12 +12,28 @@ class BasePgConnectionHelper(ABC):
     Provides cursor type options and common functionality.
     """
 
+    # Whitelist of allowed schema names to prevent SQL injection
+    ALLOWED_SCHEMAS = {'public', 'library', 'test', 'staging', 'production'}
+
     def __init__(self, host, user, password, db_name, schema='public'):
         self._host = host
         self._user = user
         self._password = password
         self._db_name = db_name
-        self._schema = schema
+        self._schema = self._validate_schema(schema)
+
+    def _validate_schema(self, schema: str) -> str:
+        """Validate schema name against whitelist to prevent SQL injection."""
+        if not schema:
+            return 'public'
+        
+        # Normalize and validate
+        normalized = schema.strip().lower()
+        if normalized not in self.ALLOWED_SCHEMAS:
+            logger.warning("Invalid schema name attempted", schema=schema)
+            raise ValueError(f"Invalid schema name: {schema}. Allowed: {self.ALLOWED_SCHEMAS}")
+        
+        return normalized
 
     @abstractmethod
     def get_pg_conn(self):
@@ -37,10 +57,20 @@ class BasePgConnectionHelper(ABC):
             return connection.cursor(cursor_factory=RealDictCursor)
 
     def set_search_path(self, connection):
-        """Set the schema search path for multi-tenant isolation."""
+        """Set the schema search path for multi-tenant isolation.
+        
+        Uses psycopg2.sql module for safe identifier quoting to prevent SQL injection.
+        """
         cursor = connection.cursor()
-        cursor.execute(f"SET search_path TO {self._schema}, public")
-        cursor.close()
+        try:
+            # Use sql.Identifier for safe schema name quoting
+            query = sql.SQL("SET search_path TO {schema}, public").format(
+                schema=sql.Identifier(self._schema)
+            )
+            cursor.execute(query)
+            logger.debug("Search path set", schema=self._schema)
+        finally:
+            cursor.close()
 
     @property
     def schema(self):

@@ -1,0 +1,76 @@
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btnPrimary,
+.btnDanger {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btnPrimary {
+  background: #2563eb;
+  color: white;
+}
+
+.btnPrimary:hover {
+  background: #1d4ed8;
+}
+
+.btnDanger {
+  background: #dc2626;
+  color: white;
+}
+
+.btnDanger:hover {
+  background: #b91c1c;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badgeSuccess {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badgeDanger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.deleteWarning {
+  color: #6b7280;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.deleteError {
+  color: #dc2626;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.error {
+  color: #dc2626;
+  padding: 12px;
+  background: #fee2e2;
+  border-radius: 6px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.footerActions {
+  display: flex;
+  justify-content: flex-end;
+}

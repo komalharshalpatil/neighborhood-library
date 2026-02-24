@@ -7,6 +7,7 @@ Run: python test_api.py
 Prerequisites:
 - Backend server running on http://localhost:5000
 - PostgreSQL database set up with schema
+- Environment variables configured (DB_HOST, DB_USER, DB_PASSWORD, DB_NAME)
 """
 import requests
 
@@ -20,19 +21,28 @@ def print_section(title):
 
 
 def test_books_api():
-    """Test Books CRUD operations"""
+    """Test Books CRUD operations with pagination"""
     print_section("BOOKS API")
     
-    # Get all books
-    print("\n1. GET /api/books - List all books")
-    r = requests.get(f"{BASE_URL}/books")
-    books = r.json()
-    print(f"   Found {len(books)} books")
+    # Get all books with pagination
+    print("\n1. GET /api/books - List books (paginated)")
+    r = requests.get(f"{BASE_URL}/books", params={"limit": 10, "offset": 0})
+    result = r.json()
+    books = result.get('data', [])
+    pagination = result.get('pagination', {})
+    print(f"   Found {pagination.get('total', len(books))} total books")
+    print(f"   Showing {len(books)} (limit: {pagination.get('limit')}, offset: {pagination.get('offset')})")
     for book in books[:3]:
         print(f"   - {book['title']} by {book['author']} ({book['available_copies']}/{book['total_copies']} available)")
     
+    # Search books
+    print("\n2. GET /api/books?search=... - Search books")
+    r = requests.get(f"{BASE_URL}/books", params={"search": "gatsby", "limit": 5})
+    result = r.json()
+    print(f"   Search results: {len(result.get('data', []))} books found")
+    
     # Create a book
-    print("\n2. POST /api/books - Create a new book")
+    print("\n3. POST /api/books - Create a new book")
     new_book = {
         "title": "The Art of Programming",
         "author": "Test Author",
@@ -48,20 +58,29 @@ def test_books_api():
         print(f"   ✗ Error: {r.json().get('error')}")
         return None
     
+    # Get single book by ID
+    print(f"\n4. GET /api/books/{created_book['id']} - Get single book")
+    r = requests.get(f"{BASE_URL}/books/{created_book['id']}")
+    if r.status_code == 200:
+        book = r.json()
+        print(f"   ✓ Found: '{book['title']}' by {book['author']}")
+    else:
+        print(f"   ✗ Error: {r.json().get('error')}")
+    
     # Validation error - missing required field
-    print("\n3. POST /api/books - Validation: Missing title")
+    print("\n5. POST /api/books - Validation: Missing title")
     r = requests.post(f"{BASE_URL}/books", json={"author": "Someone"})
     print(f"   ✓ Validation works: {r.json().get('error')}")
     
     # Update a book
-    print("\n4. PUT /api/books/<id> - Update book")
+    print(f"\n6. PUT /api/books/{created_book['id']} - Update book")
     r = requests.put(f"{BASE_URL}/books/{created_book['id']}", json={"total_copies": 5})
     if r.status_code == 200:
         updated = r.json()
         print(f"   ✓ Updated total_copies to {updated['total_copies']}")
     
     # Check if can delete
-    print("\n5. GET /api/books/<id>/can-delete - Check delete eligibility")
+    print(f"\n7. GET /api/books/{created_book['id']}/can-delete - Check delete eligibility")
     r = requests.get(f"{BASE_URL}/books/{created_book['id']}/can-delete")
     result = r.json()
     print(f"   Can delete: {result['can_delete']}")
@@ -70,14 +89,16 @@ def test_books_api():
 
 
 def test_members_api():
-    """Test Members CRUD operations"""
+    """Test Members CRUD operations with pagination"""
     print_section("MEMBERS API")
     
-    # Get all members
-    print("\n1. GET /api/members - List all members")
-    r = requests.get(f"{BASE_URL}/members")
-    members = r.json()
-    print(f"   Found {len(members)} members")
+    # Get all members with pagination
+    print("\n1. GET /api/members - List members (paginated)")
+    r = requests.get(f"{BASE_URL}/members", params={"limit": 10, "offset": 0})
+    result = r.json()
+    members = result.get('data', [])
+    pagination = result.get('pagination', {})
+    print(f"   Found {pagination.get('total', len(members))} total members")
     for member in members[:3]:
         print(f"   - {member['name']} ({member['email']})")
     
@@ -96,13 +117,22 @@ def test_members_api():
         print(f"   ✗ Error: {r.json().get('error')}")
         return None
     
+    # Get single member by ID
+    print(f"\n3. GET /api/members/{created_member['id']} - Get single member")
+    r = requests.get(f"{BASE_URL}/members/{created_member['id']}")
+    if r.status_code == 200:
+        member = r.json()
+        print(f"   ✓ Found: '{member['name']}' ({member['email']})")
+    else:
+        print(f"   ✗ Error: {r.json().get('error')}")
+    
     # Validation error - invalid email
-    print("\n3. POST /api/members - Validation: Invalid email")
+    print("\n4. POST /api/members - Validation: Invalid email")
     r = requests.post(f"{BASE_URL}/members", json={"name": "Bad Email", "email": "invalid"})
     print(f"   ✓ Validation works: {r.json().get('error')}")
     
     # Validation error - duplicate email
-    print("\n4. POST /api/members - Validation: Duplicate email")
+    print("\n5. POST /api/members - Validation: Duplicate email")
     r = requests.post(f"{BASE_URL}/members", json=new_member)
     print(f"   ✓ Validation works: {r.json().get('error')}")
     
@@ -110,7 +140,7 @@ def test_members_api():
 
 
 def test_borrowing_api(book, member):
-    """Test Borrowing operations"""
+    """Test Borrowing operations with pagination"""
     print_section("BORROWING API")
     
     if not book or not member:
@@ -125,8 +155,10 @@ def test_borrowing_api(book, member):
     if result.get('success'):
         print(f"   ✓ {member['name']} borrowed '{book['title']}'")
         print(f"   Due date: {result['data']['due_date']}")
+        borrowing_id = result['data']['id']
     else:
         print(f"   Note: {result.get('message')}")
+        borrowing_id = None
     
     # Try to borrow same book again (error case)
     print("\n2. POST /api/borrow - Error: Already borrowed")
@@ -134,30 +166,44 @@ def test_borrowing_api(book, member):
     result = r.json()
     print(f"   ✓ Error handled: {result.get('message')}")
     
-    # Get borrowed books
-    print("\n3. GET /api/borrowed - List borrowed books")
-    r = requests.get(f"{BASE_URL}/borrowed")
-    borrowed = r.json()
-    print(f"   Currently borrowed: {len(borrowed)} books")
+    # Get borrowed books with pagination
+    print("\n3. GET /api/borrowed - List borrowed books (paginated)")
+    r = requests.get(f"{BASE_URL}/borrowed", params={"limit": 10, "offset": 0})
+    result = r.json()
+    borrowed = result.get('data', [])
+    pagination = result.get('pagination', {})
+    print(f"   Currently borrowed: {pagination.get('total', len(borrowed))} books")
     
-    # Get overdue books
-    print("\n4. GET /api/overdue - List overdue books")
-    r = requests.get(f"{BASE_URL}/overdue")
-    overdue = r.json()
-    print(f"   Overdue: {len(overdue)} books")
+    # Get single borrowing by ID
+    if borrowing_id:
+        print(f"\n4. GET /api/borrowed/{borrowing_id} - Get single borrowing")
+        r = requests.get(f"{BASE_URL}/borrowed/{borrowing_id}")
+        if r.status_code == 200:
+            borrowing = r.json()
+            print(f"   ✓ Found: '{borrowing['title']}' borrowed by {borrowing['member_name']}")
+        else:
+            print(f"   ✗ Error: {r.json().get('error')}")
+    
+    # Get overdue books with pagination
+    print("\n5. GET /api/overdue - List overdue books (paginated)")
+    r = requests.get(f"{BASE_URL}/overdue", params={"limit": 10, "offset": 0})
+    result = r.json()
+    overdue = result.get('data', [])
+    pagination = result.get('pagination', {})
+    print(f"   Overdue: {pagination.get('total', len(overdue))} books")
     
     # Try to delete book with active borrowing (error case)
-    print("\n5. DELETE /api/books/<id> - Error: Book is borrowed")
+    print(f"\n6. DELETE /api/books/{book['id']} - Error: Book is borrowed")
     r = requests.delete(f"{BASE_URL}/books/{book['id']}")
     print(f"   ✓ Error handled: {r.json().get('error')}")
     
     # Try to delete member with active borrowing (error case)
-    print("\n6. DELETE /api/members/<id> - Error: Member has borrowed books")
+    print(f"\n7. DELETE /api/members/{member['id']} - Error: Member has borrowed books")
     r = requests.delete(f"{BASE_URL}/members/{member['id']}")
     print(f"   ✓ Error handled: {r.json().get('error')}")
     
     # Return the book
-    print("\n7. POST /api/return - Return a book")
+    print("\n8. POST /api/return - Return a book")
     r = requests.post(f"{BASE_URL}/return", json=borrow_data)
     if r.status_code == 200:
         result = r.json()
@@ -176,6 +222,17 @@ def test_config_api():
     print(f"   Loan Period: {config['LOAN_PERIOD_DAYS']} days")
     print(f"   Fine Per Day: ${config['FINE_PER_DAY']}")
     print(f"   Max Books Per Member: {config['MAX_BOOKS_PER_MEMBER']}")
+
+
+def test_health_api():
+    """Test Health API"""
+    print_section("HEALTH API")
+    
+    print("\n1. GET /api/health - Check server health")
+    r = requests.get(f"{BASE_URL}/health")
+    health = r.json()
+    print(f"   Status: {health['status']}")
+    print(f"   Database Pool: {health['database_pool']}")
 
 
 def cleanup(book, member):
@@ -202,13 +259,17 @@ def main():
     # Check if server is running
     try:
         r = requests.get(f"{BASE_URL}/health", timeout=5)
-        print(f"Server Status: {r.json()['status']}")
+        health = r.json()
+        print(f"Server Status: {health['status']}")
+        print(f"Database Pool: {health['database_pool']}")
     except requests.exceptions.ConnectionError:
         print("\n✗ Error: Cannot connect to server.")
         print("  Make sure the backend is running: python app.py")
+        print("  And environment variables are set: DB_HOST, DB_USER, DB_PASSWORD, DB_NAME")
         return
     
     # Run tests
+    test_health_api()
     test_config_api()
     book = test_books_api()
     member = test_members_api()

@@ -1,37 +1,42 @@
-import psycopg2
+import os
 from psycopg2 import OperationalError, DatabaseError
 from .base_pg_connection_helper import BasePgConnectionHelper
-from .configuration_reader import ConfigurationReader
+from .connection_pool import get_pool, DatabaseConnectionError
+from logging_config import get_logger
 
-
-class DatabaseConnectionError(Exception):
-    """Custom exception for database connection errors."""
-    pass
+logger = get_logger(__name__)
 
 
 class PgConnectionHelper(BasePgConnectionHelper):
     """
     PostgreSQL connection helper.
-    Creates single connection per request (no pooling).
+    Uses connection pooling for efficient resource management.
     """
 
+    def __init__(self, host, user, password, db_name, schema='public'):
+        super().__init__(host, user, password, db_name, schema)
+        self._pool = get_pool()
+        
+        # Initialize pool if not already done
+        if not self._pool.is_initialized:
+            self._pool.initialize(host, user, password, db_name)
+
     def get_pg_conn(self):
-        """Create and return a PostgreSQL connection."""
+        """Get a PostgreSQL connection from the pool."""
         try:
-            return psycopg2.connect(
-                "dbname='%s' host='%s' user='%s' password='%s'" % (
-                    self._db_name, self._host, self._user, self._password
-                )
-            )
-        except OperationalError as e:
+            return self._pool.get_connection()
+        except Exception as e:
+            logger.error("Failed to get database connection", error=str(e))
             raise DatabaseConnectionError(f"Failed to connect to database: {str(e)}")
-        except DatabaseError as e:
-            raise DatabaseConnectionError(f"Database error: {str(e)}")
+
+    def return_connection(self, connection):
+        """Return connection to the pool."""
+        self._pool.return_connection(connection)
 
 
 def get_connection_helper(schema='public'):
     """
-    Factory function to create PgConnectionHelper from config.
+    Factory function to create PgConnectionHelper from environment variables.
     
     Args:
         schema: Schema name for multi-tenant isolation (default: 'public')
@@ -40,26 +45,30 @@ def get_connection_helper(schema='public'):
         PgConnectionHelper instance
     
     Raises:
-        DatabaseConnectionError: If connection string is invalid or missing
+        DatabaseConnectionError: If connection configuration is invalid
     """
     try:
-        configuration = ConfigurationReader.get_instance()
-        conn_string = configuration.get_connection_string()
+        # Read from environment variables
+        host = os.environ.get('DB_HOST')
+        user = os.environ.get('DB_USER')
+        password = os.environ.get('DB_PASSWORD', '')
+        db_name = os.environ.get('DB_NAME')
         
-        if not conn_string:
-            raise DatabaseConnectionError("Database connection string not configured")
-        
-        parts = conn_string.split(',')
-        if len(parts) != 4:
-            raise DatabaseConnectionError("Invalid connection string format. Expected: host,user,password,database")
+        if not host or not user or not db_name:
+            raise DatabaseConnectionError(
+                "Database configuration missing. Required environment variables: "
+                "DB_HOST, DB_USER, DB_PASSWORD, DB_NAME"
+            )
         
         return PgConnectionHelper(
-            host=parts[0].strip(),
-            user=parts[1].strip(),
-            password=parts[2].strip(),
-            db_name=parts[3].strip(),
+            host=host,
+            user=user,
+            password=password,
+            db_name=db_name,
             schema=schema
         )
+    except ValueError as e:
+        raise DatabaseConnectionError(str(e))
     except Exception as e:
         if isinstance(e, DatabaseConnectionError):
             raise

@@ -77,9 +77,9 @@ CREATE TRIGGER borrowings_timestamp BEFORE UPDATE ON borrowings
 
 -- Sample data
 INSERT INTO members (name, email, phone, address) VALUES
-    ('Komal P', 'komal.p@gmail.com', '555-0101', '123 Main St'),
-    ('Pransh P', 'pransh.p@gmail.com', '555-0102', '456 Oak Ave'),
-    ('Astha S', 'astha.s@gmail.com', '555-0103', '789 Pine Rd');
+    ('John Doe', 'john.doe@email.com', '555-0101', '123 Main St'),
+    ('Jane Smith', 'jane.smith@email.com', '555-0102', '456 Oak Ave'),
+    ('Bob Wilson', 'bob.wilson@email.com', '555-0103', '789 Pine Rd');
 
 INSERT INTO books (title, author, isbn, genre, total_copies, available_copies) VALUES
     ('The Great Gatsby', 'F. Scott Fitzgerald', '978-0743273565', 'Fiction', 3, 3),
